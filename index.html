@@ -3518,6 +3518,19 @@
   .ds-day-badge { font-size:9px; font-weight:700; letter-spacing:.05em; background:rgba(99,102,241,.12); color:#6366f1; padding:1px 5px; border-radius:10px; }
   .diary-split-main { overflow-y:auto; background:var(--bg); min-width:0; }
   .diary-split-editor { padding:32px 36px 60px; max-width:700px; margin:0 auto; }
+  .diary-mobile-back { display:none; }
+
+  /* Split view — mobile: 一覧とエディタを切り替え表示（重なり防止） */
+  @media (max-width: 640px) {
+    .diary-split-layout { grid-template-columns:1fr; grid-template-rows:1fr; height:calc(100dvh - 130px); }
+    .diary-split-sidebar, .diary-split-main { grid-area:1 / 1; }
+    .diary-split-resizer { display:none; }
+    .diary-split-layout .diary-split-main { display:none; }
+    .diary-split-layout.editing .diary-split-sidebar { display:none; }
+    .diary-split-layout.editing .diary-split-main { display:block; }
+    .diary-split-editor { padding:16px 16px 60px; }
+    .diary-mobile-back { display:inline-flex; align-items:center; }
+  }
 
   /* Floating toolbar */
   .notion-float-toolbar { position:fixed; z-index:600; display:flex; align-items:center; gap:2px; background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:4px 6px; box-shadow:0 4px 16px rgba(0,0,0,.18); pointer-events:auto; }
@@ -5051,6 +5064,13 @@ function selectDiarySplitEntry(id) {
   const clicked = document.querySelector(`.diary-split-entry[onclick*="${id}"]`);
   if (clicked) clicked.classList.add('active');
   renderDiarySplitEditor(id);
+  // モバイル: 一覧 → エディタへ切り替え
+  document.getElementById('diary-split-layout')?.classList.add('editing');
+}
+
+// モバイル: エディタ → 一覧へ戻る
+function diaryMobileBack() {
+  document.getElementById('diary-split-layout')?.classList.remove('editing');
 }
 
 function renderDiarySplitEditor(id) {
@@ -5062,6 +5082,7 @@ function renderDiarySplitEditor(id) {
   const moods = ['最高','良い','普通','落ち込み','イライラ','眠い','集中','閃き'];
   main.innerHTML = `<div class="diary-split-editor">
     <div class="split-editor-topbar">
+      <button class="split-topbar-btn diary-mobile-back" onclick="diaryMobileBack()" title="一覧に戻る">← 一覧</button>
       <span class="split-topbar-save" id="split-autosave">自動保存</span>
       <button class="split-topbar-btn" onclick="openDiaryFullPage('${id}')" title="フルページで開く">⊙ フルページ</button>
       <button class="split-topbar-btn danger" onclick="deleteEntry('daily','${id}')" title="削除">🗑 削除</button>
@@ -10847,6 +10868,8 @@ function addDiaryEntry(mode) {
     });
     _notionSelectedEntry = newEntry.id;
     renderDailySplitView();
+    // モバイル: 新規作成は直接エディタを開く
+    document.getElementById('diary-split-layout')?.classList.add('editing');
     setTimeout(() => {
       const titleEl = document.getElementById('split-title');
       if (titleEl) titleEl.focus();
